@@ -1,0 +1,855 @@
+Assignment 7: E-Commerce Order & Returns – Specification Document
+
+Problem Statement
+
+Build a Java console app to manage products, customers, orders, payments, 
+
+shipments, and returns.
+
+Class Requirements
+
+1. Product
+
+2. Customer
+
+3. Order
+
+4. OrderItem
+
+5. Payment
+
+6. Shipment
+
+7. ReturnRequest
+
+Business Rules
+
+1. Orders can be placed only if items are in stock.
+
+2. Stock decreases on order confirmation; increases on approved returns.
+
+3. Payments must be successful before shipment.
+
+4. Returns allowed within a defined window and quantity must not exceed 
+
+purchased.
+
+5. Each order item links directly to a product.
+
+Console Interface RequirementsAdd Product / Add Customer / Place Order / Make Payment / Ship Order / 
+
+Request Return / Display Products / Exit
+
+Expected Output Behavior
+
+• Order invoice; payment and shipping status; return approval/rejection; updated 
+
+stock.
+
+Questions for Students:
+
+1. Draw the UML Class Diagram for the system.
+
+2. Implement the classes with the necessary data members and methods for 
+
+system functionality and business rules.
+
+3. Use encapsulation, inheritance, aggregation, and polymorphism wherever 
+
+required.
+
+4. Implement the main method for a menu-driven system.
+Source Code:
+package ecommerceapp;
+
+public class Product {
+	    private int id;
+	    private String name;
+	    private double price;
+	    private int stock;
+
+	    public Product(int id, String name, double price, int stock) {
+	        this.id = id;
+	        this.name = name;
+	        this.price = price;
+	        this.stock = stock;
+	    }
+
+	    public int getId() { return id; }
+	    public String getName() { return name; }
+	    public double getPrice() { return price; }
+	    public int getStock() { return stock; }
+
+	    public boolean adjustStock(int qty) {
+	        if (stock + qty < 0) return false;
+	        stock += qty;
+	        return true;
+	    }
+
+	    @Override
+	    public String toString() {
+	        return "Product[id=" + id + ", name=" + name +
+	               ", price=" + price + ", stock=" + stock + "]";
+	    }
+	}package ecommerceapp;
+
+public class Customer {
+	
+	    private int id;
+	    private String name;
+	    private String email;
+
+	    public Customer(int id, String name, String email) {
+	        this.id = id;
+	        this.name = name;
+	        this.email = email;
+	    }
+
+	    public int getId() { return id; }
+	    public String getName() { return name; }
+	    public String getEmail() { return email; }
+
+	    @Override
+	    public String toString() {
+	        return "Customer[id=" + id + ", name=" + name + ", email=" + email + "]";
+	    }
+	}package ecommerceapp;
+
+public class OrderItem {
+	
+	    private Product product;
+	    private int quantity;
+
+	    public OrderItem(Product product, int quantity) {
+	        this.product = product;
+	        this.quantity = quantity;
+	    }
+
+	    public Product getProduct() { return product; }
+	    public int getQuantity() { return quantity; }
+
+	    public double getItemTotal() {
+	        return product.getPrice() * quantity;
+	    }
+
+	    @Override
+	    public String toString() {
+	        return product.getName() + " x" + quantity +
+	               " = " + getItemTotal();
+	    }
+	}package ecommerceapp;
+
+	import java.time.LocalDate;
+	import java.util.List;
+
+	public class Order {
+	    private int id;
+	    private Customer customer;
+	    private List<OrderItem> items;
+	    private LocalDate orderDate;
+	    private Payment payment;
+	    private Shipment shipment;
+
+	    public Order(int id, Customer customer, List<OrderItem> items) {
+	        this.id = id;
+	        this.customer = customer;
+	        this.items = items;
+	        this.orderDate = LocalDate.now();
+	    }
+
+	    public int getId() { return id; }
+	    public Customer getCustomer() { return customer; }
+	    public List<OrderItem> getItems() { return items; }
+	    public LocalDate getOrderDate() { return orderDate; }
+	    public Payment getPayment() { return payment; }
+	    public Shipment getShipment() { return shipment; }
+
+	    public void setPayment(Payment p) { this.payment = p; }
+	    public void setShipment(Shipment s) { this.shipment = s; }
+
+	    public double getTotal() {
+	        return items.stream().mapToDouble(OrderItem::getItemTotal).sum();
+	    }
+
+	    public String invoice() {
+	        StringBuilder sb = new StringBuilder();
+	        sb.append("Order #").append(id)
+	          .append(" for ").append(customer.getName()).append("\n");
+	        for (OrderItem it : items) sb.append("  ").append(it).append("\n");
+	        sb.append("Total: ").append(getTotal()).append("\n");
+	        sb.append("Payment: ").append(payment == null ? "Pending" : payment.getStatus()).append("\n");
+	        sb.append("Shipment: ").append(shipment == null ? "Pending" : shipment.getStatus()).append("\n");
+	        return sb.toString();
+	    }
+	}package ecommerceapp;
+
+public abstract class Payment {
+
+	    public enum PaymentStatus { PENDING, SUCCESS, FAILED }
+
+	    protected int id;
+	    protected double amount;
+	    protected PaymentStatus status = PaymentStatus.PENDING;
+
+	    public Payment(int id, double amount) {
+	        this.id = id;
+	        this.amount = amount;
+	    }
+
+	    public int getId() { return id; }
+	    public double getAmount() { return amount; }
+	    public PaymentStatus getStatus() { return status; }
+
+	    public abstract boolean process(java.util.Scanner sc);
+	}package ecommerceapp;
+import java.util.Scanner;
+
+	public class CardPayment extends Payment {
+	    private String cardNumber;
+
+	    public CardPayment(int id, double amount, String cardNumber) {
+	        super(id, amount);
+	        this.cardNumber = cardNumber;
+	    }
+
+	    @Override
+	    public boolean process(Scanner sc) {
+	        // simulate success if card number length is 16
+	        if (cardNumber != null && cardNumber.length() == 16) {
+	            status = PaymentStatus.SUCCESS;
+	        } else {
+	            status = PaymentStatus.FAILED;
+	        }
+	        return status == PaymentStatus.SUCCESS;
+	    }
+
+	    @Override
+	    public String toString() {
+	        return "CardPayment[id=" + id + ", amount=" + amount + ", status=" + status + "]";
+	    }
+	}package ecommerceapp;
+
+import java.time.LocalDate;
+
+	public class Shipment {
+	    public enum ShipmentStatus { PENDING, SHIPPED, DELIVERED }
+
+	    private int id;
+	    private String carrier;
+	    private ShipmentStatus status;
+	    private LocalDate shippedDate;
+
+	    public Shipment(int id, String carrier) {
+	        this.id = id;
+	        this.carrier = carrier;
+	        this.status = ShipmentStatus.PENDING;
+	    }
+
+	    public int getId() { return id; }
+	    public String getCarrier() { return carrier; }
+	    public ShipmentStatus getStatus() { return status; }
+
+	    public void setStatus(ShipmentStatus status) {
+	        this.status = status;
+	        if (status == ShipmentStatus.SHIPPED) shippedDate = LocalDate.now();
+	    }
+
+	    @Override
+	    public String toString() {
+	        return "Shipment[id=" + id + ", carrier=" + carrier +
+	               ", status=" + status + ", date=" + shippedDate + "]";
+	    }
+	}package ecommerceapp;
+
+import java.util.Map;
+
+	public class ReturnRequest {
+	    public enum ReturnStatus { REQUESTED, APPROVED, REJECTED }
+
+	    private int id;
+	    private Order order;
+	    private Map<Integer,Integer> returnQuantities;
+	    private ReturnStatus status;
+
+	    public ReturnRequest(int id, Order order, Map<Integer,Integer> returnQuantities) {
+	        this.id = id;
+	        this.order = order;
+	        this.returnQuantities = returnQuantities;
+	        this.status = ReturnStatus.REQUESTED;
+	    }
+
+	    public int getId() { return id; }
+	    public Order getOrder() { return order; }
+	    public Map<Integer,Integer> getReturnQuantities() { return returnQuantities; }
+	    public ReturnStatus getStatus() { return status; }
+	    public void setStatus(ReturnStatus s) { this.status = s; }
+
+	    @Override
+	    public String toString() {
+	        return "ReturnRequest[id=" + id + ", orderId=" + order.getId() + ", status=" + status + "]";
+	    }
+	}package ecommerceapp;
+
+	import java.util.*;
+
+	/**
+	 * Menu-driven E-Commerce Application
+	 */
+	public class ECommerceApp {
+
+	    private Map<Integer, Product> products = new HashMap<>();
+	    private Map<Integer, Customer> customers = new HashMap<>();
+	    private Map<Integer, Order> orders = new HashMap<>();
+	    private Map<Integer, ReturnRequest> returns = new HashMap<>();
+
+	    private int nextProductId = 1;
+	    private int nextCustomerId = 1;
+	    private int nextOrderId = 1;
+	    private int nextPaymentId = 1;
+	    private int nextShipmentId = 1;
+	    private int nextReturnId = 1;
+
+	    private Scanner sc = new Scanner(System.in);
+
+	    /* ---------- Menu-driven flow ---------- */
+	    public void run() {
+	        seedDemoData();
+	        while (true) {
+	            System.out.println("\n=== E-COMMERCE MENU ===");
+	            System.out.println("1. Add Product");
+	            System.out.println("2. Add Customer");
+	            System.out.println("3. Place Order");
+	            System.out.println("4. Make Payment");
+	            System.out.println("5. Ship Order");
+	            System.out.println("6. Request Return");
+	            System.out.println("7. Display Products");
+	            System.out.println("8. Display Orders");
+	            System.out.println("0. Exit");
+	            System.out.print("Choose: ");
+
+	            String choice = sc.nextLine().trim();
+	            switch (choice) {
+	                case "1": addProduct(); break;
+	                case "2": addCustomer(); break;
+	                case "3": placeOrder(); break;
+	                case "4": makePayment(); break;
+	                case "5": shipOrder(); break;
+	                case "6": requestReturn(); break;
+	                case "7": displayProducts(); break;
+	                case "8": displayOrders(); break;
+	                case "0": System.out.println("Goodbye!"); return;
+	                default: System.out.println("Invalid option.");
+	            }
+	        }
+	    }
+
+	    /* ---------- Features ---------- */
+	    private void addProduct() {
+	        System.out.print("Enter product name: ");
+	        String name = sc.nextLine();
+	        System.out.print("Enter price: ");
+	        double price = Double.parseDouble(sc.nextLine());
+	        System.out.print("Enter stock: ");
+	        int stock = Integer.parseInt(sc.nextLine());
+
+	        Product p = new Product(nextProductId++, name, price, stock);
+	        products.put(p.getId(), p);
+	        System.out.println("Added: " + p);
+	    }
+
+	    private void addCustomer() {
+	        System.out.print("Enter customer name: ");
+	        String name = sc.nextLine();
+	        System.out.print("Enter customer email: ");
+	        String email = sc.nextLine();
+
+	        Customer c = new Customer(nextCustomerId++, name, email);
+	        customers.put(c.getId(), c);
+	        System.out.println("Added: " + c);
+	    }
+
+	    private void placeOrder() {
+	        System.out.print("Enter customer ID: ");
+	        int cid = Integer.parseInt(sc.nextLine());
+	        Customer cust = customers.get(cid);
+	        if (cust == null) {
+	            System.out.println("Customer not found!");
+	            return;
+	        }
+
+	        List<OrderItem> items = new ArrayList<>();
+	        while (true) {
+	            displayProducts();
+	            System.out.print("Enter product ID to add (or 0 to finish): ");
+	            int pid = Integer.parseInt(sc.nextLine());
+	            if (pid == 0) break;
+
+	            Product p = products.get(pid);
+	            if (p == null) { System.out.println("Invalid product."); continue; }
+
+	            System.out.print("Quantity: ");
+	            int qty = Integer.parseInt(sc.nextLine());
+
+	            if (p.getStock() < qty) {
+	                System.out.println("Not enough stock.");
+	                continue;
+	            }
+	            p.adjustStock(-qty);
+	            items.add(new OrderItem(p, qty));
+	        }
+
+	        if (items.isEmpty()) {
+	            System.out.println("No items added. Order cancelled.");
+	            return;
+	        }
+
+	        Order order = new Order(nextOrderId++, cust, items);
+	        orders.put(order.getId(), order);
+	        System.out.println("Order placed:\n" + order.invoice());
+	    }
+
+	    private void makePayment() {
+	        System.out.print("Enter Order ID: ");
+	        int oid = Integer.parseInt(sc.nextLine());
+	        Order order = orders.get(oid);
+	        if (order == null) { System.out.println("Order not found."); return; }
+
+	        System.out.print("Enter 16-digit card number: ");
+	        String card = sc.nextLine();
+
+	        CardPayment pay = new CardPayment(nextPaymentId++, order.getTotal(), card);
+	        if (pay.process(sc)) {
+	            order.setPayment(pay);
+	            System.out.println("Payment successful!");
+	        } else {
+	            System.out.println("Payment failed!");
+	        }
+	    }
+
+	    private void shipOrder() {
+	        System.out.print("Enter Order ID: ");
+	        int oid = Integer.parseInt(sc.nextLine());
+	        Order order = orders.get(oid);
+	        if (order == null) { System.out.println("Order not found."); return; }
+
+	        if (order.getPayment() == null || order.getPayment().getStatus() != Payment.PaymentStatus.SUCCESS) {
+	            System.out.println("Payment not done. Cannot ship.");
+	            return;
+	        }
+
+	        System.out.print("Enter carrier name: ");
+	        String carrier = sc.nextLine();
+
+	        Shipment s = new Shipment(nextShipmentId++, carrier);
+	        s.setStatus(Shipment.ShipmentStatus.SHIPPED);
+	        order.setShipment(s);
+	        System.out.println("Order shipped: " + s);
+	    }
+
+	    private void requestReturn() {
+	        System.out.print("Enter Order ID: ");
+	        int oid = Integer.parseInt(sc.nextLine());
+	        Order order = orders.get(oid);
+	        if (order == null) { System.out.println("Order not found."); return; }
+
+	        Map<Integer,Integer> map = new HashMap<>();
+	        while (true) {
+	            for (OrderItem it : order.getItems()) {
+	                System.out.println(it.getProduct().getId() + " - " + it.getProduct().getName() + " (qty bought: " + it.getQuantity() + ")");
+	            }
+	            System.out.print("Enter product ID to return (0 to finish): ");
+	            int pid = Integer.parseInt(sc.nextLine());
+	            if (pid == 0) break;
+	            System.out.print("Enter qty to return: ");
+	            int q = Integer.parseInt(sc.nextLine());
+	            map.put(pid, q);
+	        }
+
+	        ReturnRequest rr = new ReturnRequest(nextReturnId++, order, map);
+	        returns.put(rr.getId(), rr);
+	        System.out.println("Return request created: " + rr);
+	    }
+
+	    private void displayProducts() {
+	        System.out.println("--- Products ---");
+	        for (Product p : products.values()) {
+	            System.out.println(p);
+	        }
+	    }
+
+	    private void displayOrders() {
+	        System.out.println("--- Orders ---");
+	        for (Order o : orders.values()) {
+	            System.out.println(o.invoice());
+	        }
+	    }
+	    private void seedDemoData() {
+	        products.put(nextProductId, new Product(nextProductId++, "Redmi 12", 582.5, 50));
+	        customers.put(nextCustomerId, new Customer(nextCustomerId++, "Rithan", "rithan@mail.com"));
+	    }
+	    public static void main(String[] args) {
+	        new ECommerceApp().run();
+	    }
+	}
+Output:
+E-COMMERCE MENU =
+
+1. Add Product
+
+2. Add Customer
+
+3. Place Order
+
+4. Make Payment
+
+5. Ship Order
+
+6. Request Return
+
+7. Display Products
+
+8. Display Orders
+
+0. Exit
+
+Choose: 1
+
+Enter product name: realme mobile
+
+Enter price: 250000
+
+Enter stock: 12
+
+Added: Product[id=2, name=realme mobile, price=250000.0, stock=12]
+
+=== E-COMMERCE MENU ===
+
+1. Add Product
+
+2. Add Customer
+
+3. Place Order
+
+4. Make Payment
+
+5. Ship Order
+
+6. Request Return
+
+7. Display Products
+
+8. Display Orders
+
+0. Exit
+
+Choose: 2
+
+Enter customer name: rian
+
+Enter customer email: rian@gmail.com
+
+Added: Customer [id=2, name=rian, email=rian@gmail.com]E-COMMERCE MENU ===
+
+1. Add Product
+
+2. Add Customer
+
+3. Place Order
+
+4. Make Payment
+
+5. Ship Order
+
+6. Request Return
+
+7. Display Products
+
+8. Display Orders
+
+0. Exit
+
+Choose: 3
+
+Enter customer ID: 2
+
+Products -
+
+Product[id=1, name=Redmi 12, price=582.5, stock=50]
+
+Product[id=2, name realme mobile, price=250000.0, stock=12]
+
+Enter product ID to add (or 0 to finish): 0
+
+No items added. Order cancelled.
+
+=== E-COMMERCE MENU ===
+
+1. Add Product
+
+2. Add Customer
+
+3. Place Order
+
+4. Make Payment
+
+5. Ship Order
+
+6. Request Return
+
+7. Display Products
+
+8. Display Orders
+
+0. Exit
+
+Choose: 3
+
+Enter customer ID: 1
+
+Products
+
+Product[id=1, name=Redmi 12, price 582.5, stock=50]
+
+Product[id=2, name=realme mobile, price=250000.0, stock=12]
+
+Enter product ID to add (or 0 to finish): 1
+
+Quantity: 2
+
+Products
+
+Product[id=1, name=Redmi 12, price=582.5, stock=48]
+
+Product[id=2, name realme mobile, price=250000.0, stock=12]
+
+Enter product ID to add (or 0 to finish): 1
+
+Quantity: 1
+
+ProductsProduct[id=1, name=Redmi 12, price 582.5, stock=47]
+
+Product[id=2, name realme mobile, price=250000.0, stock=12]
+
+Enter product ID to add (or 0 to finish): 0
+
+Order placed:
+
+Order #1 for Rithan
+
+Redmi 12 x2 = 1165.0
+
+Redmi 12 x1 = 582.5
+
+Total: 1747.5
+
+Payment: Pending
+
+Shipment: Pending
+
+=== E-COMMERCE MENU ===
+
+1. Add Product
+
+2. Add Customer
+
+3. Place Order
+
+4. Make Payment
+
+5. Ship Order
+
+6. Request Return
+
+7. Display Products
+
+8. Display Orders
+
+0. Exit
+
+Choose: 4
+
+Enter Order ID: 1
+
+Enter 16-digit card number: 1234567892345678
+
+Payment successful!
+
+== E-COMMERCE MENU =
+
+1. Add Product
+
+2. Add Customer
+
+3. Place Order
+
+4. Make Payment
+
+5. Ship Order
+
+6. Request Return
+
+7. Display Products
+
+8. Display Orders
+
+0. Exit
+
+Choose: 5
+
+Enter Order ID: 1
+
+Enter carrier name: rian
+
+Order shipped: Shipment [id=1, carrier=rian, status=SHIPPED, date=2025-10-02]E-COMMERCE MENU ===
+
+1. Add Product
+
+2. Add Customer
+
+3. Place Order
+
+4. Make Payment
+
+5. Ship Order
+
+6. Request Return
+
+7. Display Products
+
+8. Display Orders
+
+0. Exit
+
+Choose: 6
+
+Enter Order ID: 1
+
+1 -Redmi 12 (qty bought: 2)
+
+1 -Redmi 12 (qty bought: 1)
+
+Enter product ID to return (0 to finish): 1
+
+Enter qty to return: 2
+
+1 Redmi 12 (qty bought: 2)
+
+1 Redmi 12 (qty bought: 1)
+
+Enter product ID to return (0 to finish): 1
+
+Enter qty to return: 2
+
+1
+
+1 Redmi 12 (qty bought: 1)
+
+-
+
+Redmi 12 (qty bought: 2)
+
+Enter product ID to return (0 to finish):
+
+Return request created: ReturnRequest[id=1, orderId=1, status=REQUESTED]
+
+=== E-COMMERCE MENU ===
+
+1. Add Product
+
+2. Add Customer
+
+3. Place Order
+
+4. Make Payment
+
+5. Ship Order
+
+6. Request Return
+
+7. Display Products
+
+8. Display Orders
+
+0. Exit
+
+Choose: 7
+
+Products ---
+
+Product[id=1, name=Redmi 12, price=582.5, stock=47]
+
+Product[id=2, name=realme mobile, price=250000.0, stock=12]Kequest Return
+
+7. Display Products
+
+8. Display Orders
+
+0. Exit
+
+Choose: 7
+
+Products
+
+Product[id=1, name Redmi 12, price 582.5, stock=47]
+
+Product[id=2, name realme mobile, price=250000.0, stock=12]
+
+== E-COMMERCE MENU ===
+
+1. Add Product
+
+2. Add Customer
+
+3. Place Order
+
+4. Make Payment
+
+5. Ship Order
+
+6. Request Return
+
+7. Display Products
+
+8. Display Orders
+
+0. Exit
+
+Choose: 8
+
+Orders --
+
+Order #1 for Rithan
+
+Redmi 12 x2 = 1165.0
+
+Redmi 12 x1 = 582.5
+
+Total: 1747.5
+
+Payment: SUCCESS
+
+Shipment: SHIPPED
+
+=== E-COMMERCE MENU ===
+
+1. Add Product
+
+2. Add Customer
+
+3. Place Order
+
+4. Make Payment
+
+5. Ship Order
+
+6. Request Return
+
+7. Display Products
+
+8. Display Orders
+
+0. Exit
+
+Choose: 0
+
+Goodbye!
